@@ -142,10 +142,6 @@ systemctl --user restart pipewire pipewire-pulse wireplumber
 
 ---
 
-## License
-
-MIT, Copyright (c) 2026 punkyard — see [LICENSE](LICENSE).
-
 ## References
 
 - [Apple's speaker DSP, decoded](https://github.com/MrHogun/imac-a2115-linux-audio) — `layout16-dsp.json`, the crossover/gain structure used here
@@ -153,3 +149,13 @@ MIT, Copyright (c) 2026 punkyard — see [LICENSE](LICENSE).
 - [MacBook8,1 fix, same CS4208](https://github.com/ukbodypilot/macbook8-1-linux-speaker-fix)
 - [zerofox3d/iMac16-2-linux](https://github.com/zerofox3d/imac16-2-linux)
 - [EasierIT iMac audio fix](https://easierit.com.au/imac-linux-audio-fix.html)
+
+---
+
+## License
+
+MIT, Copyright (c) 2026 punkyard — see [LICENSE](LICENSE).
+
+---
+
+<p align="center"><sub>made with ⏳ by <a href="https://github.com/punkyard">punkyard</a></sub></p>
