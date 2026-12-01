@@ -19,7 +19,7 @@ values are tuned to these particular drivers.
 
 ---
 
-## Install
+### Install
 
 ```bash
 cd ~/Downloads
@@ -49,7 +49,7 @@ for the checks below, for re-tuning, and for uninstalling.
 
 ---
 
-## Check
+### Check
 
 ```bash
 cd ~/Downloads/imac162-linux-audio && ./install.sh --check
@@ -71,7 +71,7 @@ crossover sink:   id NN, volume 0.xx
 
 ---
 
-## Sound
+### Sound
 
 The amplifiers have **no volume register** — they are either on or off. All
 loudness is software: the sink volume (your slider) and the gain inside the
@@ -108,7 +108,7 @@ returns above ~0.75; `0.45` is cleaner. At 100 % volume with full-scale input,
 
 ---
 
-## If something is wrong
+### If something is wrong
 
 | Symptom | Fix |
 |---|---|
@@ -128,7 +128,7 @@ this fix.
 
 ---
 
-## Uninstall
+### Uninstall
 
 ```bash
 sudo systemctl disable --now imac162-speakers.service
@@ -142,7 +142,7 @@ systemctl --user restart pipewire pipewire-pulse wireplumber
 
 ---
 
-## References
+### References
 
 - [Apple's speaker DSP, decoded](https://github.com/MrHogun/imac-a2115-linux-audio) — `layout16-dsp.json`, the crossover/gain structure used here
 - [davidjo/snd_hda_macbookpro #179](https://github.com/davidjo/snd_hda_macbookpro/issues/179) — how `DspEqualization32` blocks decode to biquads
@@ -152,7 +152,7 @@ systemctl --user restart pipewire pipewire-pulse wireplumber
 
 ---
 
-## License
+### License
 
 MIT, Copyright (c) 2026 punkyard — see [LICENSE](LICENSE).
 
