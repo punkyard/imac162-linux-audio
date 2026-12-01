@@ -10,20 +10,56 @@
 
 ---
 
-## 🛠️ Installation
-
-Three commands. Run them in a terminal, in your home directory.
+## ⚡ Quick start
 
 ```bash
+cd ~/Downloads
 sudo apt-get install -y git alsa-tools
 git clone https://github.com/punkyard/imac162-linux-audio.git
 cd imac162-linux-audio
 ./install.sh
 ```
 
-The second command creates the folder **`~/imac162-linux-audio`** (git clones into
-the directory you are in, named after the repo). The third command runs from
-inside it and asks for your sudo password once.
+Then log out and back in once, open **Settings → Sound**, select **“iMac Built-in
+Speakers”**, and play something.
+
+Verify later with:
+
+```bash
+cd ~/Downloads/imac162-linux-audio && ./install.sh --check
+```
+
+---
+
+## 🛠️ Installation
+
+Run everything from a folder you keep source code in — `~/Downloads` in the
+examples below. Start by going there:
+
+```bash
+cd ~/Downloads
+```
+
+Then install the two packages this needs (`alsa-tools` is what provides
+`hda-verb`; a bare Ubuntu has neither):
+
+```bash
+sudo apt-get install -y git alsa-tools
+```
+
+Clone the repo. `git clone` creates a folder named after the repository **in the
+directory you are in**, so this gives you `~/Downloads/imac162-linux-audio`:
+
+```bash
+git clone https://github.com/punkyard/imac162-linux-audio.git
+cd imac162-linux-audio
+```
+
+Install — asks for your sudo password once:
+
+```bash
+./install.sh
+```
 
 Nothing is installed inside that folder. `install.sh` copies the files to:
 
@@ -35,8 +71,8 @@ Nothing is installed inside that folder. `install.sh` copies the files to:
 | `~/.config/pipewire/pipewire.conf.d/60-imac-crossover.conf` | the crossover |
 | `~/.config/wireplumber/wireplumber.conf.d/51-imac-speakers.conf` | sink naming, soft mixer |
 
-You can delete `~/imac162-linux-audio` afterwards and the fix keeps working. Keep
-it if you want to re-tune the sound or uninstall later.
+You can delete `~/Downloads/imac162-linux-audio` afterwards and the fix keeps
+working. Keep it if you want to re-tune the sound or uninstall later.
 
 ### Then, once
 
@@ -48,7 +84,7 @@ it if you want to re-tune the sound or uninstall later.
 ### Verify any time
 
 ```bash
-cd ~/imac162-linux-audio
+cd ~/Downloads/imac162-linux-audio
 ./install.sh --check
 ```
 
