@@ -36,7 +36,7 @@ check() {
     sudo hda-verb "/dev/snd/hwC${card}D0" 0x0b 0x0f2d 0 2>/dev/null | awk -F'= ' '/^value =/{print "  conv 0x0b:  "$2}'
     echo "services:"
     echo "  imac162-speakers: $(systemctl is-active imac162-speakers.service 2>/dev/null || echo inactive)"
-    echo "  imac162-volume:   $(systemctl --user is-active imac162-volume.service 2>/dev/null || echo inactive)"
+    echo "  volume slider:    controlled by you (no daemon forces it)"
     local id
     id=$(wpctl status 2>/dev/null | awk 'index($0,"[Audio/Sink]")>0 && /imac_speakers[[:space:]]/ {for(i=1;i<=NF;i++) if($i ~ /^[0-9]+\.$/){gsub(/\./,"",$i); print $i; exit}}')
     [ -n "$id" ] && echo "  crossover sink:   id $id, volume $(wpctl get-volume "$id" | awk '{print $2}')"
@@ -67,13 +67,13 @@ mkdir -p ~/.config/wireplumber/wireplumber.conf.d
 install -m 644 "$here/51-imac-speakers.conf" ~/.config/wireplumber/wireplumber.conf.d/51-imac-speakers.conf
 msg "configs installed"
 
-echo "== 4/5 user: volume keeper =="
-mkdir -p ~/.local/bin ~/.config/systemd/user
-install -m 755 "$here/imac162-volume.sh" ~/.local/bin/imac162-volume.sh
-install -m 644 "$here/imac162-volume.service" ~/.config/systemd/user/imac162-volume.service
-systemctl --user daemon-reload
-systemctl --user enable --now imac162-volume.service
-msg "imac162-volume.service: $(systemctl --user is-active imac162-volume.service)"
+echo "== 4/5 user: repair a stale saved volume =="
+# One-shot only. WirePlumber re-applies its remembered volume at every start;
+# a stale low value (seen at 0.195 during development) makes the speakers ~5x
+# too quiet. This never runs as a daemon -- forcing the volume continuously
+# would fight the volume slider.
+python3 "$here/tools/fix_saved_volume.py" | sed 's/^/  /'
+msg "(the volume slider itself is left alone and works normally)"
 
 echo "== 5/5 restart audio =="
 systemctl --user restart pipewire pipewire-pulse wireplumber || true

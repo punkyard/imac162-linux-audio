@@ -19,7 +19,7 @@ cd imac162-linux-audio
 ```
 
 `install.sh` installs the codec watcher, the hda-verb sudoers rule, the PipeWire
-crossover, the WirePlumber rules and the volume keeper, then restarts audio and
+crossover, the WirePlumber rules and a one-shot volume repair, then restarts audio and
 prints a verification table. Re-run `./install.sh --check` any time to see the
 current state.
 
@@ -48,12 +48,8 @@ mkdir -p ~/.config/pipewire/pipewire.conf.d ~/.config/wireplumber/wireplumber.co
 cp 60-imac-crossover.conf ~/.config/pipewire/pipewire.conf.d/
 cp 51-imac-speakers.conf  ~/.config/wireplumber/wireplumber.conf.d/
 
-# 4. volume keeper
-mkdir -p ~/.local/bin ~/.config/systemd/user
-cp imac162-volume.sh ~/.local/bin/
-cp imac162-volume.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now imac162-volume.service
+# 4. repair a stale saved volume (one-shot, does not touch the slider)
+python3 tools/fix_saved_volume.py
 
 # 5. restart audio
 systemctl --user restart pipewire pipewire-pulse wireplumber
@@ -75,23 +71,24 @@ is therefore set entirely in software, in two places:
 
 WirePlumber remembers a per-node volume and re-applies it at every start. During
 development that remembered value had been saved at **0.195**, so the speakers
-came back ~5x too quiet even with every slider at maximum. The raw sink's own
-volume can do the same. `imac162-volume.sh` enforces 1.0 on the crossover sink
-whenever it drifts, which fixes it permanently:
+came back ~5x too quiet even with every slider at maximum.
+
+`tools/fix_saved_volume.py` repairs that **once** (`install.sh` runs it). It only
+rewrites the saved state, never the live volume:
 
 ```bash
-mkdir -p ~/.local/bin ~/.config/systemd/user
-cp imac162-volume.sh ~/.local/bin/
-chmod +x ~/.local/bin/imac162-volume.sh
-cp imac162-volume.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now imac162-volume.service
+python3 tools/fix_saved_volume.py
+systemctl --user restart pipewire pipewire-pulse wireplumber
 ```
+
+> **Do not** run a daemon that keeps forcing the volume — an earlier version of
+> this fix did exactly that and the volume would jump back up by itself a second
+> after you turned it down. The slider is yours; nothing here overrides it.
 
 If the sound is still quiet, check the remembered values by hand:
 
 ```bash
-wpctl status | sed -n '/Sinks:/,/Sources:/p'    # sink volumes
+wpctl status | sed -n '/Sinks:/,/Sources:/p'             # live sink volumes
 grep iMac ~/.local/state/wireplumber/stream-properties   # saved volumes
 ```
 
@@ -161,8 +158,7 @@ pw-play --target imac_speakers /usr/share/sounds/freedesktop/stereo/test-speaker
 |---|---|
 | `imac162-speakers.sh` | Root watcher script (converters + GPIO + amp un-latch) |
 | `imac162-speakers.service` | Systemd unit (system) |
-| `imac162-volume.sh` | Keeps the crossover sink at 100 % |
-| `imac162-volume.service` | Systemd unit (user) |
+| `tools/fix_saved_volume.py` | One-shot repair of a stale saved volume |
 | `60-imac-crossover.conf` | Generated PipeWire crossover filter-chain |
 | `tools/make_filter_chain.py` | Generator for the filter chain (edit this, not the .conf) |
 | `51-imac-speakers.conf` | WirePlumber pins & soft-mixer |
