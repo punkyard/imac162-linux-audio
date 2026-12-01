@@ -12,20 +12,48 @@
 
 ## 🛠️ Installation
 
+Three commands. Run them in a terminal, in your home directory.
+
 ```bash
+sudo apt-get install -y git alsa-tools
 git clone https://github.com/punkyard/imac162-linux-audio.git
 cd imac162-linux-audio
 ./install.sh
 ```
 
-`install.sh` installs the codec watcher, the hda-verb sudoers rule, the PipeWire
-crossover, the WirePlumber rules and a one-shot volume repair, then restarts audio and
-prints a verification table. Re-run `./install.sh --check` any time to see the
-current state.
+The second command creates the folder **`~/imac162-linux-audio`** (git clones into
+the directory you are in, named after the repo). The third command runs from
+inside it and asks for your sudo password once.
 
-If the speakers stay silent right after a cold boot, log out and back in once:
-the amplifiers latch into shutdown on a cold codec init until the daemon pulses
-`SPKR_AMP_SD`.
+Nothing is installed inside that folder. `install.sh` copies the files to:
+
+| Installed file | Purpose |
+|---|---|
+| `/usr/local/sbin/imac162-speakers.sh` | codec daemon |
+| `/etc/systemd/system/imac162-speakers.service` | runs the daemon at boot |
+| `/etc/sudoers.d/50-imac-audio` | lets the daemon use `hda-verb` without a prompt |
+| `~/.config/pipewire/pipewire.conf.d/60-imac-crossover.conf` | the crossover |
+| `~/.config/wireplumber/wireplumber.conf.d/51-imac-speakers.conf` | sink naming, soft mixer |
+
+You can delete `~/imac162-linux-audio` afterwards and the fix keeps working. Keep
+it if you want to re-tune the sound or uninstall later.
+
+### Then, once
+
+1. **Log out and back in** (or reboot). The amplifiers latch into shutdown on a
+   cold codec init; the daemon pulses them back only after the codec exists.
+2. In **Settings → Sound**, pick output device **“iMac Built-in Speakers”**.
+3. Play something.
+
+### Verify any time
+
+```bash
+cd ~/imac162-linux-audio
+./install.sh --check
+```
+
+It prints the codec registers and service state, and says what the expected
+values are. `--check` never changes anything.
 
 ### Manual installation
 
