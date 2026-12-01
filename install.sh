@@ -13,6 +13,29 @@ check_only=0
 
 msg() { printf '  %s\n' "$*"; }
 
+# ---------------------------------------------------------------------------
+# dependencies
+# ---------------------------------------------------------------------------
+need() { command -v "$1" >/dev/null 2>&1; }
+
+deps_ok=1
+if ! need hda-verb; then
+    if [ "$check_only" = 1 ]; then
+        echo "!! hda-verb is missing (alsa-tools package)"
+        deps_ok=0
+    else
+        echo "!! hda-verb is missing (it comes from the alsa-tools package)"
+        echo "   installing it: sudo apt-get install -y alsa-tools"
+        sudo apt-get install -y alsa-tools || deps_ok=0
+    fi
+fi
+for c in pw-play pw-record wpctl; do
+    need "$c" || { echo "!! $c is missing -- this fix needs PipeWire (default on Ubuntu 22.10+)"; deps_ok=0; }
+done
+need python3 || { echo "!! python3 is missing -- needed by tools/fix_saved_volume.py"; deps_ok=0; }
+[ "$deps_ok" = 1 ] || { echo "!! unmet dependencies, stopping"; exit 1; }
+msg "dependencies ok (hda-verb, PipeWire, python3)"
+
 find_card() {
     local f
     for f in /proc/asound/card*/codec#*; do
@@ -40,7 +63,7 @@ check() {
     local id
     id=$(wpctl status 2>/dev/null | awk 'index($0,"[Audio/Sink]")>0 && /imac_speakers[[:space:]]/ {for(i=1;i<=NF;i++) if($i ~ /^[0-9]+\.$/){gsub(/\./,"",$i); print $i; exit}}')
     [ -n "$id" ] && echo "  crossover sink:   id $id, volume $(wpctl get-volume "$id" | awk '{print $2}')"
-    echo "expected: GPIO mask 0x31, data 0x21, both converters 0x1, both services active, volume 1.00"
+    echo "expected: GPIO mask 0x31, data 0x21, both converters 0x1, service active"
 }
 
 if [ "$check_only" = 1 ]; then
