@@ -2,6 +2,7 @@
 *.swp
 *~
 .DS_Store
+__pycache__/
 
 # local backups made by tune/install experiments
 *.bak
