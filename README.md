@@ -67,7 +67,90 @@ imac162-speakers: active
 crossover sink:   id NN, volume 0.xx
 ```
 
-`GPIO mask: 0x3` instead of `0x31` means the daemon is not doing its job.
+`GPIO mask: 0x3` instead of `0x31` means the daemon is not doing its job. `GPIO
+data: 0x31` instead of `0x21` is also fine — the two measure the same once the
+amplifiers are un-latched (see Verifying on your machine).
+
+---
+
+### Verifying on your machine
+
+`--check` tells you the registers look right. These two tools tell you whether the
+amplifiers are actually making sound, and let you test a register value without
+rebooting. Both need the codec to themselves — stop the desktop stack first, and
+remember the CS4208 is **card 0** on some machines and **card 1** on others
+(`hwC0D0` vs `hwC1D0`), so find it instead of assuming:
+
+```bash
+systemctl --user stop pipewire pipewire-pulse wireplumber
+sudo systemctl stop imac162-speakers.service
+grep -l 106b8100 /proc/asound/card*/codec#*     # tells you the card number
+```
+
+**`tools/ampstart.py`** — talks to the CS4208's private I²C bus (vendor node
+`0x24`) and to the GPIO block.
+
+```bash
+sudo python3 tools/ampstart.py --status   # registers, I²C enabled, amps ACK?
+sudo python3 tools/ampstart.py --probe    # address-ack only, no writes
+sudo python3 tools/ampstart.py --pulse    # SPKR_AMP_SD low -> high (un-latch)
+sudo python3 tools/ampstart.py --start    # amplifier init registers, 0x01=0xfd
+sudo python3 tools/ampstart.py --stop     # 0x01=0xff to all four
+```
+
+Expected on a working iMac16,2: `coef 0x00 = 0xbc`, `coef 0x17 = 0x20` (last
+transaction complete), all four amplifiers acknowledging at
+`0xd8/0xda/0xdc/0xde`. Two findings worth knowing before you trust the register
+writes: `--stop` really does silence the drivers, but `--start` does **not** bring
+a latched amplifier back — only `--pulse` does, because the amps need the pin edge
+and ignore their own registers. See the note on `0x21` vs `0x31` below.
+
+Every verb is validated against an allowlist before it reaches the codec, on
+purpose: a malformed verb (a doubled `0x`, say) times out the HDA controller, drops
+it to `single_cmd` mode, and from then on every verb returns `0xffffffff` until the
+module is reloaded.
+
+**`tools/measure.py`** — plays a 440 Hz tone in one PCM slot at a time on `hw:0,0`
+and records the built-in microphone, comparing the level of the played tone
+(Goertzel) against its 330/1150 Hz neighbours.
+
+```bash
+python3 tools/measure.py                 # both GPIO data values, all four slots
+python3 tools/measure.py --data 0x21     # one value
+python3 tools/measure.py --dry-run       # is the audio path alive at all?
+```
+
+A clean run looks like this — noise floor single digits, two loud slots (the
+woofers) and two quiet ones (the tweeters), the roughly 15× gap the crossover
+implies:
+
+```
+ data slot  driver              tone   noise  ratio      rms  verdict
+0x21    0  left tweeter         191       0  719.7      145  PLAYS
+0x21    1  left woofer         3742       5  685.9     2801  PLAYS
+0x21    2  right tweeter        279       1  303.7      209  PLAYS
+0x21    3  right woofer        3386       5  678.7     2579  PLAYS
+```
+
+The microphone is a **single capsule**, so these numbers separate *channels*, not
+left from right — the driver names are inherited from Apple's layout, not measured.
+If a slot reads silent while the others play, pulse `SPKR_AMP_SD` and measure
+again before concluding anything is broken: a latched amplifier produces exactly
+that signature, and it is the single most misleading state on this machine.
+
+**`0x21` or `0x31`?** Both work. The GPIO data byte carries the depop FET lines
+(bit 4 `DFET_OPENUS`, bit 5 `DFET_OPENCH`) plus bit 0; measured on a clean un-latch
+the two values differ by under 3 %, inside run-to-run noise. `0x31` is what the
+daemon and the other CS4208 fixups use. Because this bit has no value unless the
+amplifiers are un-latched, the same GPIO byte can look "wrong" when the real fault
+is a latched amp.
+
+When you are done, put the desktop back:
+
+```bash
+sudo systemctl start imac162-speakers.service
+systemctl --user start pipewire.socket wireplumber
+```
 
 ---
 
