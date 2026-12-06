@@ -196,6 +196,39 @@ returns above ~0.75; `0.45` is cleaner. At 100 % volume with full-scale input,
 
 ---
 
+### Headphones
+
+Plugging headphones in **switches the card to a stereo profile**, which destroys the
+4-channel sink both filter chains target — so the speakers stop working until you
+switch back. That is a known limitation, not a fault. The headphone amp is also muted
+by default, because `soft-mixer = true` (needed for the speakers) stops anything from
+programming codec amps.
+
+Listen on headphones:
+
+```sh
+wpctl set-profile 52 2          # 52 = alsa_card.pci-0000_00_1b.0, from `wpctl inspect`
+I=$(wpctl status | awk '/iMac Headphones/{gsub(/\./,"",$1); print $1; exit}')
+wpctl set-default "$I"
+amixer -c0 cset numid=2 on      # Headphone Playback Switch
+amixer -c0 cset numid=1 108     # Headphone Playback Volume (max 127)
+```
+
+Back to the speakers:
+
+```sh
+wpctl set-profile 52 8
+wpctl set-default 37
+sudo systemctl kill -s HUP imac162-speakers
+```
+
+One trap worth stating: while the crossover is active, the headphone pin receives only
+slot 0 of the 4-channel stream — the **left tweeter**, highpassed at 2.4 kHz. A 440 Hz
+test tone is filtered out completely and the headphones sound broken while working
+fine. Test with 3 kHz or with music.
+
+---
+
 ### If something is wrong
 
 | Symptom | Fix |
