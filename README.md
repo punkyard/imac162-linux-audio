@@ -201,6 +201,7 @@ returns above ~0.75; `0.45` is cleaner. At 100 % volume with full-scale input,
 | Symptom | Fix |
 |---|---|
 | Silent after boot, works after logout/login | `sudo systemctl restart imac162-speakers` |
+| Silent after a jack event, `suspend`/`resume`, or a codec reload | `sudo systemctl kill -s HUP imac162-speakers` — forces the un-latch without a restart |
 | No sound in any application, `pactl` says it cannot connect | `systemctl --user start pipewire-pulse.socket pipewire-pulse` — the PulseAudio shim is a separate service from `pipewire` |
 | Audible but far quieter than the slider says | `python3 tools/fix_saved_volume.py`, then restart PipeWire — WirePlumber had cached a low volume |
 | Volume jumps back up after you lower it | `systemctl --user list-unit-files \| grep imac162` should show nothing |
