@@ -266,6 +266,18 @@ systemctl --user restart pipewire pipewire-pulse wireplumber
 
 ---
 
+### Credits
+
+Many thanks to **Mircea Ungureanu (EasierIT)** — <https://easierit.com.au/imac-linux-audio-fix.html>
+— who documented the CS4208 private I²C bus and the amplifier sequence before
+anyone else, then sent the DKMS source when asked. Two things in this fix came
+straight from his work: the amplifier register map, and the finding that GPIO0
+alone was not enough. He also took the `SPKR_AMP_SD` pulse on report and shipped
+it as v0.3 of his driver, with a 500 ms hold measured here. His C code is not
+used in this repo; the sequence and the measurements are our own.
+
+---
+
 ### References
 
 - [Apple's speaker DSP, decoded](https://github.com/MrHogun/imac-a2115-linux-audio) — `layout16-dsp.json`, the crossover/gain structure used here
