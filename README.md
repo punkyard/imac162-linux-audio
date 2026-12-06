@@ -145,12 +145,17 @@ daemon and the other CS4208 fixups use. Because this bit has no value unless the
 amplifiers are un-latched, the same GPIO byte can look "wrong" when the real fault
 is a latched amp.
 
-When you are done, put the desktop back:
+When you are done, put the desktop back — **including `pipewire-pulse`**, which is
+a separate service and is what most applications actually talk to:
 
 ```bash
 sudo systemctl start imac162-speakers.service
-systemctl --user start pipewire.socket wireplumber
+systemctl --user start pipewire-pulse.socket wireplumber
+systemctl --user is-active pipewire pipewire-pulse wireplumber   # expect 3x active
 ```
+
+If the speakers are still silent at this point while the registers read `mask 0x31`,
+the amplifiers are latched: `sudo python3 tools/ampstart.py --pulse`.
 
 ---
 
@@ -196,6 +201,7 @@ returns above ~0.75; `0.45` is cleaner. At 100 % volume with full-scale input,
 | Symptom | Fix |
 |---|---|
 | Silent after boot, works after logout/login | `sudo systemctl restart imac162-speakers` |
+| No sound in any application, `pactl` says it cannot connect | `systemctl --user start pipewire-pulse.socket pipewire-pulse` — the PulseAudio shim is a separate service from `pipewire` |
 | Audible but far quieter than the slider says | `python3 tools/fix_saved_volume.py`, then restart PipeWire — WirePlumber had cached a low volume |
 | Volume jumps back up after you lower it | `systemctl --user list-unit-files \| grep imac162` should show nothing |
 | Harsh or distorted at high volume | lower `PRE_GAIN` (see Sound) |
